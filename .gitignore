@@ -1,0 +1,13 @@
+# Built for publishing; made again by `npm run bundle`.
+dist/
+node_modules/
+# Slice OS's kit, fetched for the local preview by `npm run dev`.
+.kit/
+# The local preview's own database.
+.dev/
+.DS_Store
+*.log
+# Passes and local settings never belong in the repository.
+.env
+.env.*
+connection*.json
