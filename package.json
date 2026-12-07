@@ -1,0 +1,22 @@
+{
+  "name": "slice-interview-scheduling",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interview outreach and scheduling for a recruiting team: reads what a candidate's reply means for timing, matches it to the panel, and books after a coordinator approves. A member app for Slice OS.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test --disable-warning=ExperimentalWarning \"tests/*.test.ts\"",
+    "types": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "acorn": "8.14.1",
+    "esbuild": "0.25.12",
+    "sucrase": "3.35.0",
+    "typescript": "5.9.3"
+  }
+}
