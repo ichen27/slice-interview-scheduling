@@ -1,11 +1,11 @@
 // reply_file (PRD C5, section 7): every step of the table, in order, and what each one writes.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { busyFile, outboxDue, outboxFile } from "../server/helper.ts";
+import { busyFile, outboxDue, outboxFile, schedulingDue } from "../server/helper.ts";
 import { changeCandidate } from "../server/records.ts";
 import { fileReply } from "../server/reply.ts";
 import { decide, queue } from "../server/review.ts";
-import { ALEX, DAY, HOUR, type LocalDatabase, MINUTE, NOW, PEOPLE, as, at, reply, said, sampled } from "./support.ts";
+import { ALEX, DAY, HOUR, JORDAN, type LocalDatabase, MINUTE, NOW, PEOPLE, as, at, reply, said, sampled } from "./support.ts";
 
 const file = async (db: LocalDatabase, input: Record<string, unknown>, now = NOW) => fileReply(await as(db, PEOPLE.helper, now), input);
 
@@ -332,6 +332,25 @@ test("step 10: \"Thursday works\" with two Thursday slots offered is for a perso
   assert.equal(picked.result, "needs_review");
   assert.match(picked.reasons?.[0] ?? "", /^Two offered slots match/);
   assert.equal(db.table("bookings").length, 0);
+});
+
+test("a reply withdraws a follow-up drafted while the candidate was quiet, approved or not", async () => {
+  for (const approve of [false, true]) {
+    const db = await sampled();
+    // Jordan has been quiet for three days, so the helper's run drafts a follow-up.
+    await schedulingDue(await as(db, PEOPLE.helper), {});
+    const coordinator = await as(db, PEOPLE.coordinator);
+    const draft = (await queue(coordinator)).items.find((item) => item.type === "draft" && item.kind === "follow_up");
+    assert.ok(draft);
+    if (approve) await decide(coordinator, draft.id, { decision: "approved", version: draft.version });
+    // Then Jordan's reply turns up before anything was sent.
+    const filed = await file(db, reply({ threadId: JORDAN, fromAddress: "jordan.kim@example.com" }));
+    assert.equal(filed.result, "offer_drafted");
+    assert.deepEqual(db.table("outbox", `thread_id = '${JORDAN}' AND kind = 'follow_up'`).map((row) => row.status), ["withdrawn"]);
+    assert.equal((await outboxDue(await as(db, PEOPLE.helper), {})).items.length, 0);
+    // A coordinator who still has the follow-up open is told it changed.
+    if (!approve) await assert.rejects(decide(coordinator, draft.id, { decision: "approved", version: draft.version }), { status: 409 });
+  }
 });
 
 test("filing a reply stays far inside Slice OS's limit of 50 requests to the database", async () => {
