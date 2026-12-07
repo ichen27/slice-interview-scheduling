@@ -306,7 +306,7 @@ test("C1-10: one candidate's history, by ID or by address", async () => {
   const history = await candidateHistory(await as(db, PEOPLE.reader), { email: "alex@example.com" });
   assert.equal(history.candidate.name, "Alex Example");
   assert.deepEqual(history.threads.map((thread) => [thread.stage, thread.state, thread.replies, thread.bookings.map((booking) => booking.status)]), [
-    ["First interview", "booked", 2, ["booked"]],
+    ["First round", "booked", 2, ["booked"]],
   ]);
   assert.equal((await refusal(async () => candidateHistory(await as(db, PEOPLE.reader), {})))?.status, 400);
   assert.equal((await refusal(async () => candidateHistory(await as(db, PEOPLE.reader), { candidateId: "nobody" })))?.status, 404);

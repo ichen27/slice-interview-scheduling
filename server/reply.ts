@@ -337,6 +337,13 @@ export async function fileReply(ctx: Ctx, input: Record<string, unknown>): Promi
   // What every stored analysis writes: the analysis itself, with the server's time as its
   // time, and the message's ID and time. Never the message.
   const stored = (result: ReplyResult["result"], more: { confidence: number; reasons: string[]; needsHuman: boolean }): Statement[] => [
+    // A follow-up written while the candidate was quiet no longer applies once they have
+    // replied. Approved or not, it is never sent; what this reply needs is drafted after it.
+    statement(
+      db,
+      "UPDATE outbox SET status = 'withdrawn', version = version + 1 WHERE thread_id = ? AND kind = 'follow_up' AND status IN ('waiting', 'approved')",
+      thread.id,
+    ),
     statement(
       db,
       `INSERT INTO analyses (id, thread_id, message_id, class, zone, zone_source, confidence, needs_human, reasons, accepts_index, return_date, result, at)

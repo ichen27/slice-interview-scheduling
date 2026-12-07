@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { busyDue, busyFile, outboxDue, outboxFile, schedulingDue } from "../server/helper.ts";
 import { fileReply } from "../server/reply.ts";
-import { changeOffer, correct, decide, markHandled, queue, slotSearch } from "../server/review.ts";
+import { changeOffer, correct, decide, markHandled, queue, slotSearch, span } from "../server/review.ts";
 import { ALEX, DAY, HOUR, type LocalDatabase, MINUTE, NOW, PEOPLE, SAM, as, at, refusal, reply, said, sampled } from "./support.ts";
 
 const helper = (db: LocalDatabase, now = NOW) => as(db, PEOPLE.helper, now);
@@ -51,7 +51,7 @@ test("done means: due list, a reply offering times, one drafted offer, approval,
   assert.deepEqual(row.slots.map((slot) => [slot.index, slot.label]), [[1, "Tue Dec 8, 2:30 PM CT"]]);
   assert.match(row.slots[0].reason, /Tue afternoon; both interviewers free/);
   assert.equal(row.windows[0].evidence, "Tuesday afternoon works");
-  assert.equal(row.windows[0].label, "Tue Dec 8, 12:00 PM CT to Tue Dec 8, 5:00 PM CT");
+  assert.equal(row.windows[0].label, "Tue Dec 8, 12:00 PM to 5:00 PM CT");
   assert.deepEqual(await approve(db, row.id), { result: "approved" });
   const out = (await outboxDue(await helper(db), {})).items;
   assert.equal(out.length, 1);
@@ -336,4 +336,11 @@ test("busy times are kept as a start and an end, and nothing else is accepted", 
   // Too short a stretch would leave days the matching cannot trust.
   const short = await refusal(async () => busyFile(await helper(db, now), { interviewerId: "sampledevon", from: at(now), to: at(now + 2 * DAY), blocks: [] }));
   assert.match(short?.message ?? "", /Check at least the next 14 days/);
+});
+
+test("a window on one day says the day and the zone once; one that crosses midnight says both ends", () => {
+  assert.equal(span("Wed Dec 9, 12:00 PM CT", "Wed Dec 9, 5:00 PM CT"), "Wed Dec 9, 12:00 PM to 5:00 PM CT");
+  assert.equal(span("Fri Dec 11, 12:00 AM CT", "Sat Dec 12, 12:00 AM CT"), "Fri Dec 11, 12:00 AM CT to Sat Dec 12, 12:00 AM CT");
+  // The clocks change between the two: each end keeps its own zone.
+  assert.equal(span("Sun Nov 1, 1:00 AM CDT", "Sun Nov 1, 3:00 AM CST"), "Sun Nov 1, 1:00 AM CDT to Sun Nov 1, 3:00 AM CST");
 });

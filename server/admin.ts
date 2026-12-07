@@ -299,7 +299,7 @@ export async function loadSamples(ctx: Ctx) {
         candidateName: person.name,
         candidateFirstName: person.name.split(" ")[0],
         role: person.role,
-        stage: "First interview",
+        stage: "First round",
         minutes: "45",
         format: "video",
         panel: "Morgan Lee and Devon Park",
@@ -311,7 +311,7 @@ export async function loadSamples(ctx: Ctx) {
       statement(db, "INSERT INTO candidates (id, name, email, role, created_at, created_by) VALUES (?, ?, ?, ?, ?, 'sample')", candidateId, person.name, person.email, person.role, time),
       statement(
         db,
-        "INSERT INTO plans (id, candidate_id, role, stage, minutes, format, panel, created_at, created_by) VALUES (?, ?, ?, 'First interview', 45, 'video', ?, ?, ?)",
+        "INSERT INTO plans (id, candidate_id, role, stage, minutes, format, panel, created_at, created_by) VALUES (?, ?, ?, 'First round', 45, 'video', ?, ?, ?)",
         planId,
         candidateId,
         person.role,

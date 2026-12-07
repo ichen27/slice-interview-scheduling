@@ -67,13 +67,25 @@ const KIND_WORDS: Record<string, string> = {
   confirmation: "Confirmation email",
 };
 
+/**
+ * Two moments as one span. On the same day and in the same zone the day and the zone are said
+ * once: "Wed Dec 9, 12:00 PM to 5:00 PM CT".
+ */
+export function span(from: string, to: string): string {
+  const [fromDay, fromTime] = from.split(", ");
+  const [toDay, toTime] = to.split(", ");
+  const zoneOf = (time: string) => time?.split(" ").slice(2).join(" ");
+  if (!fromTime || !toTime || fromDay !== toDay || zoneOf(fromTime) !== zoneOf(toTime)) return `${from} to ${to}`;
+  return `${fromDay}, ${fromTime.split(" ").slice(0, 2).join(" ")} to ${toTime}`;
+}
+
 /** A window as a screen shows it: in the candidate's zone, beside the words it came from. */
 export const shownWindow = (window: Window & { source?: string }, zone: string | null) => ({
   kind: window.kind,
   strength: window.strength,
   startUtc: window.start,
   endUtc: window.end,
-  label: `${shortLabel(Date.parse(window.start), zone ?? "UTC")} to ${shortLabel(Date.parse(window.end), zone ?? "UTC")}${window.openEnd ? " (latest start)" : ""}`,
+  label: `${span(shortLabel(Date.parse(window.start), zone ?? "UTC"), shortLabel(Date.parse(window.end), zone ?? "UTC"))}${window.openEnd ? " (latest start)" : ""}`,
   evidence: window.evidence,
   confidence: window.confidence,
   flags: window.flags,
