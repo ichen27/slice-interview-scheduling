@@ -1,0 +1,621 @@
+/* What this app adds to Slice OS's look: tables that become stacked rows on a phone, the review
+   page's list beside its item, and the thread's conversation beside its analysis. Colours and
+   sizes come from the kit's variables, so the app changes with Slice OS's look. */
+
+.quiet,
+.kit-page p.quiet {
+  color: var(--muted);
+  font-size: 13px;
+}
+.kit-page small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.kit-page h3 {
+  margin: 20px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.kit-page h3:first-child {
+  margin-top: 0;
+}
+.crumb {
+  margin: -12px 0 12px !important;
+  font-size: 13px;
+}
+.text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.text-button:hover {
+  color: var(--accent-hover);
+}
+
+/* Buttons in a row, wrapping where the window is narrow. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.actions-end {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -22px -22px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 16px 16px;
+  background: var(--surface);
+}
+
+/* The pipeline's filters: status as chips, role and coordinator as menus. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin: 0 0 16px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chips button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.chips button:hover:not(:disabled) {
+  background: var(--pressed);
+}
+.chips button[aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+}
+.chips button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.filter-menus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.filter-menus .kit-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+}
+.filter-menus select {
+  width: auto;
+  min-width: 140px;
+}
+@media (pointer: coarse) {
+  .chips button {
+    min-height: 40px;
+  }
+}
+
+/* A table on a card. Each row is one line on a wide window and a small card on a phone. */
+.table {
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+.table-head,
+.table-row {
+  display: grid;
+  grid-template-columns: minmax(190px, 1.3fr) minmax(130px, 1fr) 160px 80px minmax(200px, 1.7fr) minmax(110px, 0.8fr);
+  gap: 16px;
+  align-items: center;
+  padding: 12px 20px;
+}
+.table-panel .table-head,
+.table-panel .table-row {
+  grid-template-columns: minmax(180px, 1.4fr) minmax(170px, 1fr) minmax(150px, 1fr) 170px 96px;
+}
+.table-head {
+  padding-block: 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.table-row {
+  border-bottom: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+}
+.table-row:last-child {
+  border-bottom: 0;
+}
+a.table-row:hover {
+  background: var(--selected);
+}
+a.table-row:focus-visible {
+  outline-offset: -3px;
+}
+.table-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cell-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cell-next {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+/* The review page: the list, and the chosen item beside it. */
+.review {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.review-list {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100svh - 32px);
+  overflow-y: auto;
+  padding: 2px;
+}
+.review-list ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.review-list button {
+  display: block;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.review-list button:hover {
+  background: var(--hover);
+}
+.review-list button[aria-current] {
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+.review-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.review-detail {
+  padding: 22px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+  min-width: 0;
+}
+.review-detail:focus {
+  outline: none;
+}
+.review-back {
+  display: none;
+}
+.detail-head h2 {
+  margin: 0 0 4px;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.block {
+  margin: 0 0 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.review-detail .kit-field,
+.wide-fields .kit-field {
+  max-width: none;
+}
+.review-detail textarea,
+.wide-fields textarea {
+  font-family: inherit;
+}
+.picker {
+  margin-top: 4px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--canvas);
+}
+
+/* Lists of slots, reasons, and windows beside the candidate's words. */
+.slots {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0 0 0 20px;
+}
+.reasons {
+  margin: 0 0 12px;
+  padding: 0 0 0 20px;
+}
+.windows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.window > button,
+.window > div {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  text-align: left;
+}
+.window > button {
+  cursor: pointer;
+}
+.window > button:hover {
+  background: var(--selected);
+}
+.window-chosen > button {
+  border-color: var(--ink);
+  background: var(--selected);
+}
+.window-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+.window-kind {
+  font-size: 12px;
+  font-weight: 600;
+}
+.window-can {
+  color: #1e6a44;
+}
+.window-cannot {
+  color: #7a2c06;
+}
+.window-when {
+  font-weight: 500;
+}
+.window-notes,
+.window-said {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.window-said q {
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+/* One thread: its summary, then the conversation beside what the app understood. */
+.summary {
+  margin: 0 0 20px;
+}
+.summary-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 6px;
+}
+.thread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
+  gap: 20px;
+  align-items: start;
+}
+.pane {
+  padding: 22px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+  min-width: 0;
+}
+.pane h2 {
+  margin: 0 0 16px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.event {
+  max-width: 720px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--canvas);
+}
+.event-received {
+  align-self: flex-end;
+  width: min(100%, 720px);
+  background: #fff4ec;
+}
+.event-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0 0 6px !important;
+}
+.event-head small {
+  margin-left: auto;
+}
+.event details summary {
+  cursor: pointer;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.email-body {
+  margin: 10px 0 0 !important;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ink-soft);
+}
+.said {
+  margin: 0 0 8px;
+  padding: 0 0 0 18px;
+  font-style: italic;
+}
+.said mark {
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: #ffd9a8;
+  color: var(--ink);
+  font-weight: 600;
+}
+.offer {
+  margin: 0 0 12px;
+}
+.history {
+  margin-top: 16px;
+}
+.history summary {
+  cursor: pointer;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+.history ol,
+.log {
+  margin: 10px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.history li,
+.log li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.history li:last-child,
+.log li:last-child {
+  border-bottom: 0;
+}
+
+/* People in rows, with what stands against each and what can be done. */
+.people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.people li {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr) auto;
+  gap: 8px 20px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.people li:first-child {
+  padding-top: 0;
+}
+.people li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.people-note {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+.people .actions {
+  margin: 0;
+}
+
+/* Forms: two fields side by side where there is room, and groups of tick boxes. */
+.form .kit-field {
+  max-width: none;
+}
+.form-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+}
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+.checks legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+.checks label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 32px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+.checks input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--ink);
+}
+.checks-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.checks-row legend {
+  float: left;
+  width: 100%;
+}
+.edits {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.edits li {
+  display: grid;
+  grid-template-columns: 1.1fr 1.1fr 1.2fr 1fr 1fr auto;
+  gap: 0 10px;
+  align-items: end;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+}
+.edits li > .kit-button {
+  margin-bottom: 16px;
+}
+.settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 0 24px;
+}
+
+@media (max-width: 1100px) {
+  .table-head {
+    display: none;
+  }
+  .table-row,
+  .table-panel .table-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 16px;
+    padding: 14px 16px;
+  }
+  .table-row > span:first-child,
+  .table-row > .cell-next {
+    grid-column: 1 / -1;
+  }
+  .table-row > span[data-label]:not(:empty)::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .table-row > span:empty {
+    display: none;
+  }
+  .edits li {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 900px) {
+  .review,
+  .thread {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .review-list {
+    position: static;
+    max-height: none;
+  }
+  /* On a narrow window the list comes first; a chosen item takes its place. */
+  .review:not(.review-chosen) .review-detail,
+  .review-chosen .review-list {
+    display: none;
+  }
+  .review-back {
+    display: block;
+  }
+  .people li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  /* Slice OS's bar runs along the bottom of a phone: the buttons stay above it. */
+  .actions-end {
+    bottom: calc(61px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 560px) {
+  .form-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .review-detail,
+  .pane {
+    padding: 16px;
+  }
+  .actions-end {
+    margin: 0 -16px -16px;
+    padding: 12px 16px;
+  }
+  .filter-menus,
+  .filter-menus .kit-field {
+    width: 100%;
+  }
+  .filter-menus .kit-field {
+    justify-content: space-between;
+  }
+  .filter-menus select {
+    flex: 1;
+    max-width: 240px;
+  }
+}
