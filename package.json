@@ -9,11 +9,16 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "test": "node --test --disable-warning=ExperimentalWarning \"tests/*.test.ts\"",
-    "types": "tsc --noEmit"
+    "dev": "node --disable-warning=ExperimentalWarning scripts/dev-server.mjs",
+    "test": "node --test --disable-warning=ExperimentalWarning \"tests/*.test.ts\" \"tests/*.test.mjs\"",
+    "check": "node --disable-warning=ExperimentalWarning scripts/check-app.mjs",
+    "bundle": "node --disable-warning=ExperimentalWarning scripts/bundle.mjs",
+    "types": "tsc --noEmit && tsc --noEmit -p app",
+    "about": "node --disable-warning=ExperimentalWarning scripts/write-about.mjs"
   },
   "devDependencies": {
     "@types/node": "22.19.1",
+    "@types/react": "19.3.3",
     "acorn": "8.14.1",
     "esbuild": "0.25.12",
     "sucrase": "3.35.0",

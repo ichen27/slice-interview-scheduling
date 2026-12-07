@@ -11,3 +11,6 @@ npm run --silent types
 
 echo "== Tests"
 npm test --silent
+
+echo "== The app, as Slice OS would take it"
+npm run --silent check
