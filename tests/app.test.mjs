@@ -37,7 +37,7 @@ const OWNER = { id: "m_owner", name: "Riley Owner", manager: true, powers: [] };
 test("Slice OS would accept the app's files, and every screen builds", () => {
   assert.deepEqual(findProblems(files), []);
   const built = buildApp(files).map((file) => file.path);
-  for (const screen of ["home", "review", "thread", "follow-ups", "panel", "admin"]) assert.ok(built.includes(`screens/${screen}.tsx`), screen);
+  for (const screen of ["home", "review", "thread", "follow-ups", "panel", "admin", "demo"]) assert.ok(built.includes(`screens/${screen}.tsx`), screen);
   assert.ok(!built.includes(SERVER_FILE), "the server code is never served to a browser");
 });
 
