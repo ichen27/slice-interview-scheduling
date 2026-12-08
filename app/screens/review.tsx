@@ -3,7 +3,7 @@
 // reply the app was not sure about. The list is on the left and the chosen item beside it; on a
 // phone the list comes first and the item replaces it.
 import { useEffect, useRef, useState } from "react";
-import { Badge, Button, Empty, Field, Link, Notice, Page, Select, TextArea } from "@slice/kit";
+import { Badge, Button, Dialog, Empty, Field, Link, Notice, Page, Select, TextArea } from "@slice/kit";
 import { Refusal, call, useLoad } from "../parts/api.ts";
 import { type ShownWindow, Waiting, Windows, ZoneField, threadAt } from "../parts/bits.tsx";
 import { CLASSES, KINDS, ZONE_SOURCES, ago, dateField, percent } from "../parts/format.ts";
@@ -57,14 +57,19 @@ interface Outcome {
 type Run = (work: () => Promise<Outcome>) => Promise<void>;
 
 const TYPES: Record<Item["type"], string> = { draft: "Email", booking: "Booking", reply: "Reply" };
+/** The most outreach emails approved in one go; the server refuses more. */
+const MOST_TOGETHER = 50;
 
 export default function Review() {
   const queue = useLoad<{ items: Item[] }>("/api/queue");
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ kind: "note" | "error"; text: string } | null>(null);
+  const [together, setTogether] = useState(false);
   const detail = useRef<HTMLDivElement>(null);
   const items = queue.data?.items ?? [];
+  // First outreach emails come from one template, so several can be approved after reading one.
+  const outreach = items.filter((item): item is DraftItem => item.type === "draft" && item.kind === "outreach").slice(0, MOST_TOGETHER);
   const chosen = items.find((item) => item.id === selected) ?? null;
   // On a wide window the first item is shown until another is chosen.
   const shown = chosen ?? items[0] ?? null;
@@ -91,7 +96,52 @@ export default function Review() {
   };
 
   return (
-    <Page title="Review" fill>
+    <Page
+      title="Review"
+      fill
+      actions={
+        outreach.length > 1 ? (
+          <Button kind="secondary" disabled={busy} onClick={() => setTogether(true)}>
+            Approve {outreach.length} outreach emails
+          </Button>
+        ) : undefined
+      }
+    >
+      {together && (
+        <Dialog open title={`Approve ${outreach.length} outreach emails?`} onClose={() => setTogether(false)}>
+          <p>Each person below gets their first outreach email as it stands now. Your assistant sends them the next time it runs.</p>
+          <ul className="together">
+            {outreach.map((item) => (
+              <li key={item.id}>
+                <strong>{item.candidateName}</strong>
+                <span className="quiet">
+                  {item.email.recipient} · {item.role} · {item.stage}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="quiet">To read or change one first, cancel and open it from the list. Offers, follow-ups and bookings are always approved one at a time.</p>
+          <div className="actions">
+            <Button
+              disabled={busy}
+              onClick={() => {
+                setTogether(false);
+                void run(async () => {
+                  const done = await call<{ message: string }>("POST", "/api/queue/approve-outreach", {
+                    items: outreach.map((item) => ({ id: item.id, version: item.version })),
+                  });
+                  return { text: done.message };
+                });
+              }}
+            >
+              Approve {outreach.length}
+            </Button>
+            <Button kind="secondary" onClick={() => setTogether(false)}>
+              Cancel
+            </Button>
+          </div>
+        </Dialog>
+      )}
       <Waiting of={queue} what="the review list" />
       {said && <Notice kind={said.kind}>{said.text}</Notice>}
       {queue.data && items.length === 0 && (

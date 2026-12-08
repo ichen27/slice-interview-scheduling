@@ -470,6 +470,27 @@ a.table-row:focus-visible {
   margin: 0;
 }
 
+/* The people one approval covers: a name with the address and interview below it. */
+.together {
+  max-height: 40vh;
+  margin: 0 0 16px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.together li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.together li:last-child {
+  border-bottom: 0;
+}
+.together span {
+  overflow-wrap: anywhere;
+}
+
 /* Forms: two fields side by side where there is room, and groups of tick boxes. */
 .form .kit-field {
   max-width: none;

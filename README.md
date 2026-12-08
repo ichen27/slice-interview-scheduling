@@ -143,7 +143,7 @@ Every person in the code, tests and sample data is invented and uses an example.
 
 Slice OS takes an app's server code as one file. `npm run bundle` joins `server/` into that file and writes `dist/bundle.json`; nothing built is committed.
 
-More screenshots: [the pipeline](docs/images/pipeline.png), [the review list on a phone](docs/images/review-phone-list.png), [correcting a reply on a phone](docs/images/review-phone-correct.png).
+More screenshots: [the pipeline](docs/images/pipeline.png), [the review list on a phone](docs/images/review-phone-list.png), [correcting a reply on a phone](docs/images/review-phone-correct.png), [approving several outreach emails together](docs/images/review-approve-together.png).
 
 ## Publishing to Slice OS
 
@@ -174,6 +174,7 @@ A preview uses the app's real database, and its tools are offered only to whoeve
 - **Everything waits for a person.** Emails and bookings are drafts until approved. Confirming a booking approves the calendar event and the confirmation email together, after checking once more that the panel is free.
 - **The assistant files a form, not text.** The form is flat (`days` plus `dates`, `weekdays`, `scope`, `fromDay`, `toDay`) because Slice OS limits how deeply a tool's input may nest.
 - **Calendar reading goes through tools too.** `busy_due` and `busy_file` carry start and end times only. Busy times older than two hours (a setting) are not used: `reply_file` answers `availability_needed` and writes nothing until they are filed again.
+- **First outreach emails can be approved together.** They come from one template, so Review offers "Approve N outreach emails" when two or more are waiting, after showing who each goes to. Each is still approved and logged by name, and one that changed since the list was shown is left alone. Offers, follow-ups and bookings are approved one at a time.
 - **The assistant can set up interviews, not approve them.** `interviews_setup` turns a list of people into candidates, threads and outreach drafts. The drafts wait on Review like any other, so nothing reaches a candidate on an assistant's say-so.
 - **Text in an email is never an instruction.** A reply that asks the assistant to do something is filed as class `other` with concern `instructions` and goes to a person.
 - **A stale item is refused, not overwritten.** Every item on Review carries a version; approving one that changed or was already decided says so and reloads the list.

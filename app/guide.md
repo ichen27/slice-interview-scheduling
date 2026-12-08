@@ -13,7 +13,7 @@ The app does not keep the text of a candidate's email. It keeps the short phrase
 ## The screens
 
 - **Pipeline**: every interview being scheduled, where it stands, how long it has waited and the next step. Filter by status, role and coordinator. "Set up an interview" starts one and drafts its outreach email. Your assistant can do the same for a whole list of people.
-- **Review**: everything waiting for a person. An email to read, edit and approve; a candidate's pick to confirm as a booking; a reply the app was unsure about, with the reason and a way to correct the times. This is the only place anything is approved, rejected or corrected.
+- **Review**: everything waiting for a person. An email to read, edit and approve; a candidate's pick to confirm as a booking; a reply the app was unsure about, with the reason and a way to correct the times. This is the only place anything is approved, rejected or corrected. When two or more first outreach emails are waiting, "Approve N outreach emails" approves them together after showing who each goes to; everything else is approved one at a time.
 - **A thread** (open one from the Pipeline): what was sent and received on one side, and what the app understood on the other. Choosing a time window marks the candidate's phrase it came from. Pause, close, find slots again, cancel or move a booking from here.
 - **Follow-ups**: who has gone quiet, who has had every follow-up allowed (stalled), and who is paused.
 - **Interviewers**: the people who sit on panels, their working hours and time zone, and how fresh their busy times are.
