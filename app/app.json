@@ -40,7 +40,7 @@
     },
     {
       "id": "run",
-      "label": "Run the scheduling helper from an AI: file replies, busy times and sends (scheduling.run)"
+      "label": "Run the scheduling helper: file replies, busy times and sends (scheduling.run)"
     },
     {
       "id": "admin",

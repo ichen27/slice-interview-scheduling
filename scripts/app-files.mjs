@@ -310,8 +310,8 @@ function readAbout(files, screens) {
   if (!Array.isArray(powers) || powers.length > MOST_POWERS) problems.push(`app.json: "powers" lists up to ${MOST_POWERS} powers.`);
   else
     for (const power of powers)
-      if (typeof power?.id !== "string" || !power.id || power.id.length > 80 || typeof power.label !== "string" || !power.label || power.label.length > 200 || Object.keys(power).length !== 2)
-        problems.push('app.json: a power is { "id", "label" }, with an ID of up to 80 characters and a label of up to 200.');
+      if (typeof power?.id !== "string" || !power.id || power.id.length > 80 || typeof power.label !== "string" || !power.label || power.label.length > 80 || Object.keys(power).length !== 2)
+        problems.push('app.json: a power is { "id", "label" }, with an ID and a label of up to 80 characters each.');
   if (about.tools !== undefined) {
     problems.push(...toolProblems(about.tools, Array.isArray(powers) ? powers : []));
     if (Array.isArray(about.tools) && about.tools.length > 0 && !files.some((item) => item.path === SERVER_FILE))
