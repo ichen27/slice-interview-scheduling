@@ -210,6 +210,47 @@ const versionOf = (body: unknown): number => {
   return version as number;
 };
 
+/** How many outreach emails one approval may cover. */
+const MOST_TOGETHER = 50;
+
+/**
+ * A coordinator approves several first outreach emails at once, as they stand. Only outreach:
+ * an offer, a follow-up or a booking is read and approved on its own. Each email is approved
+ * and logged as if it had been approved alone, and one that changed or was already decided
+ * since the list was shown is left alone and counted. Permission: review.
+ */
+export async function approveOutreach(ctx: Ctx, body: unknown) {
+  need(ctx, "review");
+  const listed = (body as { items?: unknown } | null)?.items;
+  if (!Array.isArray(listed) || listed.length < 1 || listed.length > MOST_TOGETHER)
+    throw new Refused(400, `Send 1 to ${MOST_TOGETHER} "items", each with its "id" and "version" as the list gave them.`);
+  const together = "Only first outreach emails can be approved together. Everything else is approved one at a time.";
+  const asked = listed.map((each) => {
+    const id = (each as { id?: unknown } | null)?.id;
+    if (typeof id !== "string" || !/^d_[a-z0-9]{1,40}$/.test(id)) throw new Refused(400, together);
+    return { id, key: id.slice(2), version: versionOf(each) };
+  });
+  const drafts = await all<DraftRow>(ctx.db, `SELECT * FROM outbox WHERE id IN (${marks(asked.length)})`, ...asked.map((each) => each.key));
+  if (drafts.some((draft) => draft.kind !== "outreach")) throw new Refused(400, together);
+  let approved = 0;
+  for (const each of asked) {
+    try {
+      await decide(ctx, each.id, { decision: "approved", version: each.version });
+      approved += 1;
+    } catch (error) {
+      if (!(error instanceof Refused) || error.status !== 409) throw error;
+    }
+  }
+  const changed = asked.length - approved;
+  const count = approved === 1 ? "1 outreach email approved." : `${approved} outreach emails approved.`;
+  return {
+    result: "approved" as const,
+    approved,
+    changed,
+    message: changed ? `${count} ${changed} had changed or ${changed === 1 ? "was" : "were"} already decided, and ${changed === 1 ? "was" : "were"} left alone.` : count,
+  };
+}
+
 /** Where a thread stands once nothing is waiting on a person: worked out from what it has. */
 const SETTLE = `UPDATE threads SET state = CASE
     WHEN EXISTS (SELECT 1 FROM bookings b WHERE b.thread_id = threads.id AND b.status IN ('approved', 'booked')) THEN 'booked'

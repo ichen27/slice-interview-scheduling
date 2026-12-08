@@ -25,7 +25,7 @@ import {
   threadView,
 } from "../server/records.ts";
 import { fileReply } from "../server/reply.ts";
-import { changeOffer, correct, decide, markHandled, queue, slotSearch } from "../server/review.ts";
+import { approveOutreach, changeOffer, correct, decide, markHandled, queue, slotSearch } from "../server/review.ts";
 import { TOOLS } from "../server/tools.ts";
 import { ALEX, PEOPLE, as, refusal, reply, sampled } from "./support.ts";
 
@@ -61,6 +61,7 @@ const ACTIONS: [string, Power[], (ctx: Ctx) => Promise<unknown>][] = [
   ["POST /api/interviewers", ["review"], (ctx) => saveInterviewer(ctx, null, { name: "Pat Panel", email: "pat@example.com", zone: "UTC", workStart: "09:00", workEnd: "17:00", workDays: ["mon"] })],
   ["GET /api/queue", ["review"], (ctx) => queue(ctx)],
   ["POST /api/queue/:id/review", ["review"], (ctx) => decide(ctx, "d_sampleoutsam", { decision: "approved", version: 1 })],
+  ["POST /api/queue/approve-outreach", ["review"], (ctx) => approveOutreach(ctx, { items: [{ id: "d_sampleoutsam", version: 1 }] })],
   ["POST /api/queue/:id/handled", ["review"], (ctx) => markHandled(ctx, "r_none", { version: 1 })],
   ["POST /api/queue/:id/correct", ["review"], (ctx) => correct(ctx, "r_none", { version: 1, windows: [] })],
   ["POST /api/queue/:id/slots", ["review"], (ctx) => changeOffer(ctx, "d_sampleoutsam", { version: 1, slots: [] })],

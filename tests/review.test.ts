@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { busyDue, busyFile, outboxDue, outboxFile, schedulingDue } from "../server/helper.ts";
 import { fileReply } from "../server/reply.ts";
-import { changeOffer, correct, decide, markHandled, queue, slotSearch, span } from "../server/review.ts";
+import { setUpInterviews } from "../server/records.ts";
+import { approveOutreach, changeOffer, correct, decide, markHandled, queue, slotSearch, span } from "../server/review.ts";
 import { ALEX, DAY, HOUR, type LocalDatabase, MINUTE, NOW, PEOPLE, SAM, as, at, refusal, reply, said, sampled } from "./support.ts";
 
 const helper = (db: LocalDatabase, now = NOW) => as(db, PEOPLE.helper, now);
@@ -114,6 +115,64 @@ test("an item that changed or was already decided is refused in plain words", as
   assert.equal(missing?.status, 409);
   const malformed = await refusal(async () => decide(await coordinator(db), "../outbox", { decision: "approved", version: 1 }));
   assert.equal(malformed?.status, 404);
+});
+
+/** Sam's sample outreach plus two more set up from a list: three outreach drafts waiting. */
+async function threeOutreach(db: LocalDatabase) {
+  await setUpInterviews(await coordinator(db), {
+    people: [{ name: "Taylor Test", email: "taylor@example.com" }, { name: "Priya Example", email: "priya@example.com" }],
+    role: "Analyst",
+    stage: "First round",
+    minutes: 45,
+    format: "video",
+    panel: ["samplemorgan"],
+  });
+  const waiting = (await queue(await coordinator(db))).items.filter((each) => each.type === "draft" && each.kind === "outreach");
+  assert.equal(waiting.length, 3);
+  return waiting.map((each) => ({ id: each.id, version: each.version }));
+}
+
+test("outreach emails can be approved together: each is approved by name, and the helper is handed all of them", async () => {
+  const db = await sampled();
+  const items = await threeOutreach(db);
+  const answer = await approveOutreach(await coordinator(db), { items });
+  assert.deepEqual({ approved: answer.approved, changed: answer.changed }, { approved: 3, changed: 0 });
+  assert.equal((await queue(await coordinator(db))).items.filter((each) => each.type === "draft").length, 0);
+  const due = (await outboxDue(await helper(db), {})).items;
+  assert.deepEqual(due.map((each) => ("recipient" in each ? each.recipient : "")).sort(), ["priya@example.com", "sam.rivera@example.com", "taylor@example.com"]);
+  const approvals = db.table<{ actor_name: string }>("log", "action = 'approved'");
+  assert.equal(approvals.length, 3, "one log line for each email, not one for the batch");
+  assert.ok(approvals.every((line) => line.actor_name === PEOPLE.coordinator.name));
+});
+
+test("approving together leaves alone an email that changed or was already decided, and says how many", async () => {
+  const db = await sampled();
+  const items = await threeOutreach(db);
+  await decide(await coordinator(db), items[0].id, { decision: "rejected", version: items[0].version });
+  const answer = await approveOutreach(await coordinator(db), { items });
+  assert.deepEqual({ approved: answer.approved, changed: answer.changed }, { approved: 2, changed: 1 });
+  assert.match(answer.message, /1 had changed/);
+  assert.equal((await outboxDue(await helper(db), {})).items.length, 2);
+});
+
+test("only first outreach emails can be approved together: an offer, a booking or a bad list is refused whole", async () => {
+  const db = await sampled();
+  const items = await threeOutreach(db);
+  const offer = await fileReply(await helper(db), reply());
+  const offered = await item(db, `d_${offer.draftId}`);
+  const before = db.table("outbox", "status = 'waiting'").length;
+  const wrong: unknown[] = [
+    { items: [...items, { id: offered.id, version: offered.version }] },
+    { items: [{ id: "b_abc", version: 1 }] },
+    { items: [{ id: "r_abc", version: 1 }] },
+    { items: [] },
+    { items: [{ id: items[0].id }] },
+    { items: Array.from({ length: 51 }, () => items[0]) },
+    {},
+  ];
+  for (const body of wrong) assert.equal((await refusal(async () => approveOutreach(await coordinator(db), body)))?.status, 400, JSON.stringify(body).slice(0, 60));
+  assert.equal(db.table("outbox", "status = 'waiting'").length, before, "nothing was approved");
+  assert.equal((await outboxDue(await helper(db), {})).items.length, 0);
 });
 
 test("a coordinator can edit a draft before approving it; the reference code always stays", async () => {

@@ -27,7 +27,7 @@ import {
   threadView,
 } from "./records.ts";
 import { fileReply } from "./reply.ts";
-import { changeOffer, correct, decide, markHandled, queue, slotSearch } from "./review.ts";
+import { approveOutreach, changeOffer, correct, decide, markHandled, queue, slotSearch } from "./review.ts";
 
 interface Asked {
   me: Me;
@@ -104,6 +104,7 @@ export default serve({
 
     // The review queue: the only place anything is approved, rejected or corrected.
     "GET /api/queue": route((ctx) => queue(ctx)),
+    "POST /api/queue/approve-outreach": route((ctx, { body }) => approveOutreach(ctx, body)),
     "POST /api/queue/:id/review": route((ctx, { params, body }) => decide(ctx, params.id, body)),
     "POST /api/queue/:id/handled": route((ctx, { params, body }) => markHandled(ctx, params.id, body)),
     "POST /api/queue/:id/correct": route((ctx, { params, body }) => correct(ctx, params.id, body)),
