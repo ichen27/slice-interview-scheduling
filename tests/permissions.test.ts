@@ -18,8 +18,10 @@ import {
   interviewers,
   pauseThread,
   pipeline,
+  pipelineRead,
   resumeThread,
   saveInterviewer,
+  setUpInterviews,
   threadView,
 } from "../server/records.ts";
 import { fileReply } from "../server/reply.ts";
@@ -40,6 +42,9 @@ const ACTIONS: [string, Power[], (ctx: Ctx) => Promise<unknown>][] = [
   ["tool thread_read", ["read", "review", "admin"], (ctx) => threadView(ctx, ALEX, true)],
   ["tool slots_search", ["read", "review", "admin"], (ctx) => slotSearch(ctx, ALEX)],
   ["tool candidate_history", ["read", "review", "admin"], (ctx) => candidateHistory(ctx, { candidateId: "samplealex" })],
+  ["tool interviews_setup", ["review"], (ctx) => setUpInterviews(ctx, { people: [{ name: "Taylor Test", email: "taylor@example.com" }], role: "Engineer", stage: "First round", minutes: 45, format: "video", panel: ["samplemorgan"] })],
+  ["tool interviewers_list", ["read", "review", "admin"], (ctx) => interviewers(ctx)],
+  ["tool pipeline_read", ["read", "review", "admin"], (ctx) => pipelineRead(ctx, {})],
   ["GET /api/pipeline", ["read", "review", "admin"], (ctx) => pipeline(ctx, none)],
   ["GET /api/follow-ups", ["read", "review", "admin"], (ctx) => followUps(ctx)],
   ["GET /api/threads/:id", ["read", "review", "admin"], (ctx) => threadView(ctx, ALEX)],
