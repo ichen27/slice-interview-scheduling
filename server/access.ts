@@ -7,7 +7,7 @@ import { type Ctx, type Me, Refused } from "./db.ts";
 export const POWERS = {
   read: "See the pipeline, threads and candidate history (scheduling.read)",
   review: "Approve outgoing emails, bookings and flagged replies (scheduling.review)",
-  run: "Run the scheduling helper from an AI: file replies, busy times and sends (scheduling.run)",
+  run: "Run the scheduling helper: file replies, busy times and sends (scheduling.run)",
   admin: "Manage templates, settings, possible duplicates and deletions (admin)",
 } as const;
 export type Power = keyof typeof POWERS;
