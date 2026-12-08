@@ -48,6 +48,20 @@ interface Candidate {
   created_at: string;
 }
 
+/** The candidate who writes from this address, as their main one or another they use. */
+const byAddress = (ctx: Ctx, email: string) =>
+  first<Candidate>(
+    ctx.db,
+    "SELECT * FROM candidates WHERE email = ? OR EXISTS (SELECT 1 FROM json_each(candidates.aliases) WHERE json_each.value = ?) LIMIT 1",
+    email,
+    email,
+  );
+const zoneOf = (value: unknown): string | null => {
+  const zone = value === undefined || value === null || value === "" ? null : value;
+  if (zone !== null && !isZone(zone)) throw new Refused(400, 'Choose a time zone such as "America/Chicago", or leave it empty.');
+  return zone;
+};
+
 /** The candidates on record, for choosing one. Permission: read. */
 export async function candidates(ctx: Ctx) {
   needRead(ctx);
@@ -69,16 +83,10 @@ export async function addCandidate(ctx: Ctx, body: unknown) {
   const name = text(sent.name, "name", 120);
   const email = address(sent.email);
   const role = text(sent.role, "role", 120);
-  const zone = sent.zone === undefined || sent.zone === null || sent.zone === "" ? null : sent.zone;
-  if (zone !== null && !isZone(zone)) throw new Refused(400, 'Choose a time zone such as "America/Chicago", or leave it empty.');
+  const zone = zoneOf(sent.zone);
   const { db } = ctx;
   const time = at(ctx.now);
-  const sameAddress = await first<Candidate>(
-    db,
-    "SELECT * FROM candidates WHERE email = ? OR EXISTS (SELECT 1 FROM json_each(candidates.aliases) WHERE json_each.value = ?) LIMIT 1",
-    email,
-    email,
-  );
+  const sameAddress = await byAddress(ctx, email);
   const sameName = sameAddress
     ? null
     : await first<Candidate>(db, "SELECT * FROM candidates WHERE name = ? COLLATE NOCASE AND role = ? COLLATE NOCASE LIMIT 1", name, role);
@@ -301,10 +309,15 @@ export async function addPlan(ctx: Ctx, body: unknown) {
   need(ctx, "review");
   const sent = object(body);
   only(sent, "candidateId", "role", "stage", "minutes", "format", "panel", "earliest", "latest", "video");
-  const { db, settings } = ctx;
-  const candidate = typeof sent.candidateId === "string" ? await first<Candidate>(db, "SELECT * FROM candidates WHERE id = ?", sent.candidateId) : null;
+  const candidate = typeof sent.candidateId === "string" ? await first<Candidate>(ctx.db, "SELECT * FROM candidates WHERE id = ?", sent.candidateId) : null;
   if (!candidate) throw new Refused(404, "Choose a candidate who is on record.");
   const role = text(sent.role ?? candidate.role, "role", 120);
+  return makePlan(ctx, candidate, role, await planFields(ctx, sent));
+}
+
+/** What an interview needs besides the candidate and role, checked: the fields one plan or a whole list share. */
+async function planFields(ctx: Ctx, sent: Record<string, unknown>) {
+  const { db, settings } = ctx;
   const stage = text(sent.stage, "stage", 80);
   const minutes = sent.minutes;
   if (!Number.isInteger(minutes) || (minutes as number) < 15 || (minutes as number) > 240 || (minutes as number) % 5 !== 0)
@@ -323,6 +336,13 @@ export async function addPlan(ctx: Ctx, body: unknown) {
   const latest = day(sent.latest, "latest");
   if (earliest && latest && latest < earliest) throw new Refused(400, "The latest date is before the earliest date.");
   const video = sent.video === undefined || sent.video === null ? "" : text(sent.video, "video", 300, 0);
+  return { stage, minutes: minutes as number, format: sent.format as "video" | "phone", panel, people, earliest, latest, video };
+}
+
+/** Makes one plan with its thread and its outreach draft. The caller has checked permission and the fields. */
+async function makePlan(ctx: Ctx, candidate: Candidate, role: string, fields: Awaited<ReturnType<typeof planFields>>) {
+  const { db } = ctx;
+  const { stage, minutes, format, panel, people, earliest, latest, video } = fields;
   const open = await first<{ id: string }>(db, "SELECT id FROM plans WHERE candidate_id = ? AND stage = ? COLLATE NOCASE AND status = 'open'", candidate.id, stage);
   if (open) throw new Refused(409, `${candidate.name} already has an open ${stage} interview. Close that one first, or name another stage.`);
 
@@ -352,8 +372,8 @@ export async function addPlan(ctx: Ctx, body: unknown) {
     created_at: time,
     role,
     stage,
-    minutes: minutes as number,
-    format: sent.format,
+    minutes,
+    format,
     panel: JSON.stringify(panel),
     earliest,
     latest,
@@ -374,7 +394,7 @@ export async function addPlan(ctx: Ctx, body: unknown) {
       role,
       stage,
       minutes,
-      sent.format,
+      format,
       thread.panel,
       earliest,
       latest,
@@ -397,6 +417,81 @@ export async function addPlan(ctx: Ctx, body: unknown) {
     ...logged(ctx, "plan_created", threadId, { planId, draftId: draft.id }),
   ]);
   return { result: "created", threadId, threadRef: thread.ref, draftId: draft.id };
+}
+
+/** How many people one call may set up interviews for. */
+const MOST_PEOPLE = 25;
+
+interface SetUp {
+  name: string;
+  email: string;
+  result: "created" | "already_open" | "possible_duplicate";
+  candidateId?: string;
+  threadId?: string;
+  threadRef?: string;
+  message?: string;
+}
+
+/**
+ * Sets up the same interview for a list of people, for a member's AI: each person is found by
+ * their address or added as a candidate, and gets a plan, a thread and an outreach draft. The
+ * whole list is checked before anything is written. After that each person has their own
+ * answer, so one who already has an open interview at this stage does not hold up the rest.
+ * Nothing is sent: every draft waits on the review page. Permission: review.
+ */
+export async function setUpInterviews(ctx: Ctx, input: unknown) {
+  need(ctx, "review");
+  const sent = object(input);
+  only(sent, "people", "role", "stage", "minutes", "format", "panel", "earliest", "latest", "video");
+  const role = text(sent.role, "role", 120);
+  const fields = await planFields(ctx, sent);
+  const listed = Array.isArray(sent.people) ? sent.people : [];
+  if (listed.length < 1 || listed.length > MOST_PEOPLE) throw new Refused(400, `"people" lists 1 to ${MOST_PEOPLE} people.`);
+  const seen = new Set<string>();
+  const people = listed.map((each, index) => {
+    try {
+      const person = object(each);
+      only(person, "name", "email", "zone");
+      const read = { name: text(person.name, "name", 120), email: address(person.email), zone: zoneOf(person.zone) };
+      if (seen.has(read.email)) throw new Refused(400, `${read.email} is listed twice.`);
+      seen.add(read.email);
+      return read;
+    } catch (error) {
+      if (error instanceof Refused) throw new Refused(error.status, `Person ${index + 1}: ${error.message}`);
+      throw error;
+    }
+  });
+
+  const results: SetUp[] = [];
+  for (const person of people) {
+    const { name, email } = person;
+    let candidate = await byAddress(ctx, email);
+    if (!candidate) {
+      const added = await addCandidate(ctx, { ...person, role });
+      if (added.result === "possible_duplicate") {
+        results.push({ name, email, result: "possible_duplicate", candidateId: added.candidateId, message: added.message });
+        continue;
+      }
+      candidate = await first<Candidate>(ctx.db, "SELECT * FROM candidates WHERE id = ?", added.candidateId);
+    }
+    if (!candidate) throw new Error("A candidate just added could not be read back.");
+    try {
+      const made = await makePlan(ctx, candidate, role, fields);
+      results.push({ name, email, result: "created", candidateId: candidate.id, threadId: made.threadId, threadRef: made.threadRef });
+    } catch (error) {
+      if (!(error instanceof Refused) || error.status !== 409) throw error;
+      results.push({ name, email, result: "already_open", candidateId: candidate.id, message: error.message });
+    }
+  }
+  const created = results.filter((each) => each.result === "created").length;
+  return {
+    results,
+    created,
+    skipped: results.length - created,
+    next: created
+      ? "Nothing has been sent. Each outreach email is a draft: a coordinator reads and approves it on the Review page, and it is then handed out by outbox_due."
+      : "No interview was set up.",
+  };
 }
 
 // ---- The pipeline (C2-01) ----
@@ -467,6 +562,30 @@ export async function pipeline(ctx: Ctx, query: URLSearchParams) {
     roles: [...new Set(everyone.map((row) => row.role))].sort(),
     coordinators: [...coordinators].map(([id, name]) => ({ id, name })).sort((a, b) => (a.name < b.name ? -1 : 1)),
     states: Object.entries(STATES).map(([id, each]) => ({ id, label: each.label })),
+  };
+}
+
+/** The pipeline as a member's AI reads it: the same threads, a page at a time. Permission: read. */
+export async function pipelineRead(ctx: Ctx, input: unknown) {
+  needRead(ctx);
+  const sent = object(input);
+  only(sent, "status", "role", "limit");
+  const limit = sent.limit ?? ctx.settings.RUN_LIMIT_DEFAULT;
+  if (!Number.isInteger(limit) || (limit as number) < 1 || (limit as number) > ctx.settings.RUN_LIMIT_MAX)
+    throw new Refused(400, `"limit" is a whole number from 1 to ${ctx.settings.RUN_LIMIT_MAX}.`);
+  const query = new URLSearchParams();
+  if (sent.status !== undefined && sent.status !== null) {
+    if (typeof sent.status !== "string" || (sent.status !== "closed" && !(sent.status in STATES)))
+      throw new Refused(400, `"status" is one of: ${Object.keys(STATES).join(", ")}, closed.`);
+    query.set("status", sent.status);
+  }
+  if (sent.role !== undefined && sent.role !== null) query.set("role", text(sent.role, "role", 120));
+  const found = await pipeline(ctx, query);
+  return {
+    threads: found.threads.slice(0, limit as number).map(({ coordinatorId: _, ...thread }) => thread),
+    remaining: Math.max(0, found.threads.length - (limit as number)),
+    total: found.total,
+    counts: found.counts,
   };
 }
 

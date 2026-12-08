@@ -34,15 +34,18 @@ The app does not keep the text of a candidate's email. It keeps the short phrase
 
 ### The tools
 
-Offered to a member's AI as `scheduling__<tool>`. The first six need the `run` permission; the last three need `read`.
+Offered to a member's AI as `scheduling__<tool>`. Each needs the permission shown. No tool approves, rejects, corrects, sends or books.
 
-| Tool | What it does |
-| --- | --- |
-| `scheduling_due` | The threads that need attention: waiting for a reply, an approved email to send, an approved calendar event to create. Drafts follow-ups that have come due. |
-| `reply_file` | Files what one reply says, as a form. Answers what happened next. |
-| `busy_due`, `busy_file` | Which interviewers' busy times are needed, and filing them as start and end times only. |
-| `outbox_due`, `outbox_file` | The approved emails and events to send or create, and reporting each as sent or failed. |
-| `thread_read`, `slots_search`, `candidate_history` | Read one thread, the slots that fit it now, or one candidate's history. |
+| Tool | Needs | What it does |
+| --- | --- | --- |
+| `scheduling_due` | `run` | The threads that need attention: waiting for a reply, an approved email to send, an approved calendar event to create. Drafts follow-ups that have come due. |
+| `reply_file` | `run` | Files what one reply says, as a form. Answers what happened next. |
+| `busy_due`, `busy_file` | `run` | Which interviewers' busy times are needed, and filing them as start and end times only. |
+| `outbox_due`, `outbox_file` | `run` | The approved emails and events to send or create, and reporting each as sent or failed. |
+| `interviews_setup` | `review` | Sets up the same interview for a list of up to 25 people: each is found by address or added as a candidate, and gets a thread and an outreach email as a draft for approval. |
+| `interviewers_list` | `read` | The interviewers on record, to choose a panel from. |
+| `pipeline_read` | `read` | The interviews being scheduled and where each stands, filtered by status or role. |
+| `thread_read`, `slots_search`, `candidate_history` | `read` | Read one thread, the slots that fit it now, or one candidate's history. |
 
 [`app/guide.md`](app/guide.md) is the guide members and their assistants read; it has the rules the tools follow.
 
@@ -53,7 +56,7 @@ Given by an owner of the app in its Settings on Slice OS. Owners and editors hol
 | Permission | Allows |
 | --- | --- |
 | `read` | The pipeline, threads and a candidate's history. |
-| `review` | Approving, rejecting and correcting; setting up interviews; changing interviewers; pausing, closing, cancelling. |
+| `review` | Approving, rejecting and correcting; setting up interviews, on the screen or through an AI; changing interviewers; pausing, closing, cancelling. |
 | `run` | Running the helper from an AI: filing replies, busy times and sends. |
 | `admin` | Templates, settings, possible duplicates, deleting a candidate, sample data, the log. |
 
@@ -171,6 +174,7 @@ A preview uses the app's real database, and its tools are offered only to whoeve
 - **Everything waits for a person.** Emails and bookings are drafts until approved. Confirming a booking approves the calendar event and the confirmation email together, after checking once more that the panel is free.
 - **The assistant files a form, not text.** The form is flat (`days` plus `dates`, `weekdays`, `scope`, `fromDay`, `toDay`) because Slice OS limits how deeply a tool's input may nest.
 - **Calendar reading goes through tools too.** `busy_due` and `busy_file` carry start and end times only. Busy times older than two hours (a setting) are not used: `reply_file` answers `availability_needed` and writes nothing until they are filed again.
+- **The assistant can set up interviews, not approve them.** `interviews_setup` turns a list of people into candidates, threads and outreach drafts. The drafts wait on Review like any other, so nothing reaches a candidate on an assistant's say-so.
 - **Text in an email is never an instruction.** A reply that asks the assistant to do something is filed as class `other` with concern `instructions` and goes to a person.
 - **A stale item is refused, not overwritten.** Every item on Review carries a version; approving one that changed or was already decided says so and reloads the list.
 - **A reply cancels a follow-up that has not gone out.** A "still interested?" email is withdrawn the moment the candidate's reply is filed, approved or not.

@@ -20,8 +20,10 @@ import {
   interviewers,
   pauseThread,
   pipeline,
+  pipelineRead,
   resumeThread,
   saveInterviewer,
+  setUpInterviews,
   threadView,
 } from "./records.ts";
 import { fileReply } from "./reply.ts";
@@ -68,6 +70,9 @@ export default serve({
     thread_read: tool((ctx, input) => threadView(ctx, threadId(input), true)),
     slots_search: tool((ctx, input) => slotSearch(ctx, threadId(input))),
     candidate_history: tool(candidateHistory),
+    interviews_setup: tool(setUpInterviews),
+    interviewers_list: tool((ctx) => interviewers(ctx)),
+    pipeline_read: tool(pipelineRead),
   },
   api: {
     // What the person looking may do, so a screen shows only the actions that will work.
