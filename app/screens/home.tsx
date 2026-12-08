@@ -40,7 +40,18 @@ export default function Home() {
   const filtered = Boolean(status || role || coordinator);
 
   return (
-    <Page title="Pipeline" fill actions={can?.review ? <Button onClick={() => setAdding(true)}>Set up an interview</Button> : undefined}>
+    <Page
+      title="Pipeline"
+      fill
+      actions={
+        <>
+          <Button kind="secondary" onClick={() => go("/demo")}>
+            See a demo
+          </Button>
+          {can?.review && <Button onClick={() => setAdding(true)}>Set up an interview</Button>}
+        </>
+      }
+    >
       <Waiting of={pipeline} what="the pipeline" />
       {data && (
         <>
@@ -93,6 +104,9 @@ export default function Home() {
                 <p>
                   Add the people who interview under <Link to="/panel">Interviewers</Link>, then set up an interview for a candidate. The outreach email is drafted for you to
                   approve; nothing is sent before that.
+                </p>
+                <p>
+                  New here? <Link to="/demo">See a demo</Link> that takes a made-up candidate from the first email to a booked interview.
                 </p>
                 {can?.admin && (
                   <p>

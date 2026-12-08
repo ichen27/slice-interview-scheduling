@@ -79,6 +79,8 @@ npm run dev
 
 Open <http://127.0.0.1:4176/>. The first start fetches Slice OS's kit (its components and look) from the public Slice OS repository into `.kit/`, so it needs a network connection once.
 
+To see how it works without any data, open **See a demo** on the Pipeline: a made-up candidate taken from the first email to a booked interview in five steps, drawn entirely in the browser. Nothing in it is sent or saved.
+
 To see it with data, open **Admin → Data and access → Load sample people**. That adds three invented candidates and two invented interviewers at example.com: one waiting for a reply, one quiet for three days, one whose outreach waits for approval. Approve the waiting outreach on **Review** to see the first step.
 
 To play the assistant's part, call a tool the way Slice OS does:

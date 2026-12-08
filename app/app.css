@@ -640,3 +640,153 @@ a.table-row:focus-visible {
     max-width: 240px;
   }
 }
+
+/* The demo: what it is beside who does what, the steps down the side, and who acts in each. */
+.demo-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 20px;
+  align-items: start;
+}
+.demo-intro p {
+  margin: 0 0 10px;
+}
+.demo-roles {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.demo-chip {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.demo-chip-app {
+  background: #e6efff;
+  color: #1d3f8a;
+}
+.demo-chip-you {
+  background: #e3f4e8;
+  color: #1b5e33;
+}
+.demo-chip-ai {
+  background: #f1e8ff;
+  color: #5a2d91;
+}
+.demo-chip-candidate {
+  background: #fff0e0;
+  color: #8a4a10;
+}
+.demo-who {
+  margin: 0 0 12px !important;
+}
+.demo-row-mine {
+  background: var(--selected, #f3f6fb);
+}
+.demo-story {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin-top: 20px;
+}
+.demo-steps {
+  position: sticky;
+  top: 20px;
+}
+.demo-steps ol {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.demo-steps button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.demo-steps button:hover {
+  background: var(--surface);
+}
+.demo-steps button[aria-current] {
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+  font-weight: 600;
+}
+.demo-number {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--line);
+  font-size: 12px;
+  font-weight: 600;
+}
+.demo-steps button[aria-current] .demo-number,
+.demo-done .demo-number {
+  background: var(--accent);
+  color: #fff;
+}
+.demo-thread {
+  margin: 16px 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.demo-thread .pane {
+  padding: 16px;
+  background: var(--canvas);
+  box-shadow: none;
+}
+.demo-thread .event {
+  margin: 0 0 12px;
+  background: var(--surface);
+}
+.demo-thread .event-received {
+  background: #fff4ec;
+}
+.demo-note {
+  margin: 10px 0 0 !important;
+  font-size: 12px;
+}
+.demo-busy {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.demo-next {
+  align-items: center;
+  margin-top: 16px;
+}
+@media (max-width: 900px) {
+  .demo-intro,
+  .demo-story,
+  .demo-thread {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .demo-steps {
+    position: static;
+  }
+}
+.demo-story {
+  scroll-margin-top: 16px;
+}

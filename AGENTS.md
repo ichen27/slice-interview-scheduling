@@ -25,7 +25,8 @@ After changing a permission (`server/access.ts`) or a tool (`server/tools.ts`), 
 - `server/access.ts`: `need(ctx, ...powers)`. Every operation calls it before reading or changing anything.
 - `server/reply.ts`, `helper.ts`, `review.ts`, `records.ts`, `admin.ts`, `threads.ts`: the operations. Each takes a `Ctx`, and writes everything it changes in one `db.batch`, so a refused request writes nothing.
 - `server/main.ts`: the only file that imports `@slice/server`. It maps routes and tools to operations and turns `Refused` into Slice OS's refusal.
-- `app/screens/*.tsx`: one file per screen (`home.tsx` is `/`). `app/parts/` holds what screens share: `api.ts` (calling the server), `format.ts` (dates and wording), `bits.tsx` (small components).
+- `app/screens/*.tsx`: one file per screen (`home.tsx` is `/`). `app/parts/` holds what screens share: `api.ts` (calling the server), `format.ts` (dates and wording), `bits.tsx` (small components), `demo.ts` (the demo's made-up story).
+- `app/screens/demo.tsx` (`/demo`, reached from "See a demo" on the Pipeline; the bar already has Slice OS's five sections) draws the demo from `app/parts/demo.ts` and calls no route. `tests/demo.test.ts` holds it to the app: its emails are `render()` of the default templates, its slots are what `findSlots` picks, and its labels and state words are the server's. Change the demo when a test there fails; do not loosen the test.
 
 ## Rules that are easy to break
 
